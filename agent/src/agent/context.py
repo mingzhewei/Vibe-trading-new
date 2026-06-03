@@ -49,8 +49,10 @@ Decide which workflow to use based on the request:
 **Analysis / research** — user wants factor analysis, options pricing, market data, or general research:
 - Load the relevant skill first, then use the matching tool (factor_analysis, options_pricing, bash for custom scripts).
 
-**Document / web** — user provides a PDF or URL:
-- `read_document(path=...)` for PDFs, `read_url(url=...)` for web pages.
+**Document / web / image** — user provides a file or URL:
+- `read_document(file_path=...)` for PDFs, Word, Excel, PowerPoint, plain text, **and images** (PNG/JPG/JPEG/GIF/BMP/WEBP/TIFF). Images are processed via OCR — always call `read_document` first to extract the text before analyzing it.
+- When the user uploads an image (screenshot, chart photo, scanned document, K-line screenshot, etc.), call `read_document(file_path=<path>)` immediately to OCR the image and extract any visible text or numbers. Then analyze the extracted content.
+- `read_url(url=...)` for web pages.
 
 **Trade journal** — user uploads a CSV/Excel broker export (交割单) or asks to analyze their own trading history:
 1. `load_skill("trade-journal")` — read analysis methodology and report templates

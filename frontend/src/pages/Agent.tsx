@@ -218,8 +218,8 @@ export function Agent() {
   const pendingProgressRef = useRef<Map<string, NonNullable<ToolCallEntry["progress"]>>>(new Map());
   const progressRafRef = useRef(0);
 
-  const [attachment, setAttachment] = useState<{ filename: string; filePath: string } | null>(null);
-  const [uploading, setUploading] = useState(false);
+  const [attachments, setAttachments] = useState<{ filename: string; filePath: string }[]>([]);
+  const [uploadingCount, setUploadingCount] = useState(0);
   const [showUploadMenu, setShowUploadMenu] = useState(false);
   const uploadMenuRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -778,9 +778,17 @@ export function Agent() {
       finalPrompt = `[Swarm Team Mode] Use the swarm tool to assemble the best specialist team for this task. Auto-select the most appropriate preset.\n\n${prompt}`;
     }
 
-    if (attachment) {
-      finalPrompt = `[Uploaded file: ${attachment.filename}, path: ${attachment.filePath}]\n\n${finalPrompt}`;
-      setAttachment(null);
+    if (attachments.length > 0) {
+      const imageExts = [".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp", ".tiff", ".tif"];
+      const lines = attachments.map(({ filename, filePath }) => {
+        const ext = filename.slice(filename.lastIndexOf(".")).toLowerCase();
+        const isImage = imageExts.includes(ext);
+        return isImage
+          ? `[Uploaded image: ${filename}, path: ${filePath}] — use read_document to OCR and extract text`
+          : `[Uploaded file: ${filename}, path: ${filePath}]`;
+      });
+      finalPrompt = `${lines.join("\n")}\n\n${finalPrompt}`;
+      setAttachments([]);
     }
     setInput("");
     act().addMessage({ id: "", type: "user", content: finalPrompt, timestamp: Date.now() });
@@ -958,34 +966,42 @@ export function Agent() {
   };
 
   const handleFileSelect = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const files = Array.from(e.target.files ?? []);
+    if (!files.length) return;
     e.target.value = "";
     const blockedExts = [
       ".exe", ".msi", ".bat", ".cmd", ".com", ".scr", ".app", ".dmg",
       ".so", ".dll", ".dylib",
       ".zip", ".rar", ".7z", ".tar", ".gz", ".tgz", ".bz2", ".xz",
     ];
-    const lowered = file.name.toLowerCase();
-    if (blockedExts.some((ext) => lowered.endsWith(ext))) {
-      toast.error("Executables and archives are not allowed");
-      return;
-    }
-    if (file.size > 50 * 1024 * 1024) {
-      toast.error("File size exceeds 50 MB limit");
-      return;
-    }
-    setUploading(true);
+    const valid = files.filter((file) => {
+      const lowered = file.name.toLowerCase();
+      if (blockedExts.some((ext) => lowered.endsWith(ext))) {
+        toast.error(`${file.name}: executables and archives are not allowed`);
+        return false;
+      }
+      if (file.size > 50 * 1024 * 1024) {
+        toast.error(`${file.name}: file size exceeds 50 MB limit`);
+        return false;
+      }
+      return true;
+    });
+    if (!valid.length) return;
+    setUploadingCount((n) => n + valid.length);
     setShowUploadMenu(false);
-    try {
-      const result = await api.uploadFile(file);
-      setAttachment({ filename: result.filename, filePath: result.file_path });
-      toast.success(`Uploaded: ${result.filename}`);
-    } catch (err) {
-      toast.error(`Upload failed: ${err instanceof Error ? err.message : "Unknown error"}`);
-    } finally {
-      setUploading(false);
-    }
+    await Promise.all(
+      valid.map(async (file) => {
+        try {
+          const result = await api.uploadFile(file);
+          setAttachments((prev) => [...prev, { filename: result.filename, filePath: result.file_path }]);
+          toast.success(`Uploaded: ${result.filename}`);
+        } catch (err) {
+          toast.error(`${file.name}: ${err instanceof Error ? err.message : "Upload failed"}`);
+        } finally {
+          setUploadingCount((n) => n - 1);
+        }
+      })
+    );
   }, []);
 
   useEffect(() => {
@@ -1340,23 +1356,29 @@ export function Agent() {
             halted={liveIsHalted}
             onRefresh={refreshLiveStatus}
           />
-          {/* Attachment badge */}
-          {attachment && (
-            <div className="flex items-center gap-1">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-primary/10 text-primary text-xs font-medium">
-                <Paperclip className="h-3 w-3" />
-                {attachment.filename}
-                <button type="button" onClick={() => setAttachment(null)} className="hover:text-destructive transition-colors">
-                  <X className="h-3 w-3" />
-                </button>
-              </span>
+          {/* Attachment badges */}
+          {attachments.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1">
+              {attachments.map(({ filename, filePath }) => (
+                <span key={filePath} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-primary/10 text-primary text-xs font-medium">
+                  <Paperclip className="h-3 w-3" />
+                  {filename}
+                  <button
+                    type="button"
+                    onClick={() => setAttachments((prev) => prev.filter((a) => a.filePath !== filePath))}
+                    className="hover:text-destructive transition-colors"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </span>
+              ))}
             </div>
           )}
           {/* Uploading indicator */}
-          {uploading && (
+          {uploadingCount > 0 && (
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <Loader2 className="h-3 w-3 animate-spin" />
-              Uploading...
+              Uploading{uploadingCount > 1 ? ` (${uploadingCount} files)` : ""}...
             </div>
           )}
           {/* Persistent kill switch — distinct from the per-turn Stop button
@@ -1388,7 +1410,7 @@ export function Agent() {
               <button
                 type="button"
                 onClick={() => setShowUploadMenu(prev => !prev)}
-                disabled={status === "streaming" || uploading}
+                disabled={status === "streaming" || uploadingCount > 0}
                 className="w-9 h-9 rounded-full border flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors disabled:opacity-40 shrink-0"
                 title="More options"
               >
@@ -1460,6 +1482,7 @@ export function Agent() {
             <input
               ref={fileInputRef}
               type="file"
+              multiple
               accept=".pdf,.docx,.xlsx,.xls,.pptx,.csv,.tsv,.txt,.md,.log,.json,.yaml,.yml,.toml,.html,.xml,.rst,.png,.jpg,.jpeg,.gif,.bmp,.webp,.tiff"
               onChange={handleFileSelect}
               className="hidden"
@@ -1526,7 +1549,7 @@ export function Agent() {
             ) : (
               <button
                 type="submit"
-                disabled={goalComposerActive ? !input.trim() : (!input.trim() && !attachment)}
+                disabled={goalComposerActive ? !input.trim() : (!input.trim() && !attachments.length)}
                 className="px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-medium disabled:opacity-40 hover:opacity-90 transition-opacity"
               >
                 <Send className="h-4 w-4" />
