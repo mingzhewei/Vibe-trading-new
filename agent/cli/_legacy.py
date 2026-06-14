@@ -4218,14 +4218,22 @@ _PROVIDER_CHOICES: list[dict[str, str | None]] = [
         "key_prefix": None,
         "key_placeholder": None,
     },
+    {
+        "label": "CRS / AceRobotics (Responses API)",
+        "provider": "crs",
+        "key_env": "OPENAI_API_KEY",
+        "base_env": "OPENAI_BASE_URL",
+        "base_url": "https://crs.acerobotics.com/openai",
+        "model": "gpt-5.4",
+        "key_prefix": None,
+        "key_placeholder": "api-key...",
+    },
 ]
 
 
 def _validate_api_key(api_key: str, expected_prefix: str | None) -> bool:
-    """Basic API-key format validation used during interactive setup."""
-    if expected_prefix is None:
-        return True
-    return api_key.startswith(expected_prefix)
+    """Basic API-key validation used during interactive setup."""
+    return bool(api_key.strip())
 
 
 def _render_env_content(config: dict[str, str]) -> str:
@@ -4462,9 +4470,7 @@ def cmd_init() -> int:
             if _validate_api_key(api_key, str(key_prefix) if key_prefix is not None else None):
                 env_values[str(key_env)] = api_key
                 break
-            console.print(
-                f"[red]That key doesn't look right.[/red] Expected it to start with [bold]{key_prefix}[/bold]."
-            )
+            console.print("[red]API key cannot be empty.[/red]")
     elif provider == "openai-codex":
         console.print("[dim]OpenAI Codex uses ChatGPT OAuth, not an API key.[/dim]")
         console.print("[dim]After setup, run: vibe-trading provider login openai-codex[/dim]")

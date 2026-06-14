@@ -12,6 +12,7 @@ from cli.onboard import PROVIDERS as ONBOARD_PROVIDERS
 EXPECTED_PROVIDER_DEFAULTS = {
     "openrouter": "deepseek/deepseek-v4-pro",
     "openai": "gpt-5.5-instant",
+    "crs": "gpt-5.4",
     "deepseek": "deepseek-v4-pro",
     "gemini": "gemini-3.5-flash",
     "groq": "meta-llama/llama-4-maverick-17b-128e-instruct",

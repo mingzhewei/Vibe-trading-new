@@ -47,10 +47,11 @@ class TestCliInit:
         assert "GEMINI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/" in content
         assert "LANGCHAIN_MODEL_NAME=gemini-3.5-flash" in content
 
-    def test_validate_api_key_prefix(self) -> None:
+    def test_validate_api_key_accepts_non_empty_keys_without_prefix_check(self) -> None:
         assert cli._validate_api_key("sk-or-abc", "sk-or-") is True
-        assert cli._validate_api_key("bad-key", "sk-or-") is False
+        assert cli._validate_api_key("cr_abc123", "sk-or-") is True
         assert cli._validate_api_key("anything", None) is True
+        assert cli._validate_api_key("", "sk-") is False
 
     def test_cmd_init_writes_agent_env_for_openrouter(self, tmp_path: Path) -> None:
         env_path = tmp_path / ".env"

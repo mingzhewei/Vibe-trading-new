@@ -61,6 +61,10 @@ PROVIDERS: Final[tuple[Provider, ...]] = (
              "gpt-5.5-instant", "OPENAI_API_KEY", "OPENAI_BASE_URL",
              "https://api.openai.com/v1", "sk-",
              ("gpt-5.5-instant", "gpt-5.5-pro", "gpt-5.5")),
+    Provider("crs", "CRS / AceRobotics", "Responses API relay",
+             "gpt-5.4", "OPENAI_API_KEY", "OPENAI_BASE_URL",
+             "https://crs.acerobotics.com/openai", None,
+             ("gpt-5.4", "gpt-5.4-mini", "gpt-5.5")),
     Provider("deepseek", "DeepSeek",
              "cheapest tier — good for batch backtest research",
              "deepseek-v4-pro", "DEEPSEEK_API_KEY", "DEEPSEEK_BASE_URL",
@@ -327,8 +331,6 @@ def _validate_key(provider: Provider, key: str) -> str | None:
     """Return error message or None if key looks plausible."""
     if not key:
         return "API key cannot be empty."
-    if provider.key_prefix and not key.startswith(provider.key_prefix):
-        return f"Expected key to start with '{provider.key_prefix}'."
     if len(key) < 12:
         return "That key looks too short."
     return None

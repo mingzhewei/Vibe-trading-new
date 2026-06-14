@@ -220,6 +220,7 @@ def _sync_provider_env() -> None:
     # (api_key_env, base_url_env)
     _PROVIDER_MAP: dict[str, tuple[str | None, str]] = {
         "openai":     ("OPENAI_API_KEY",     "OPENAI_BASE_URL"),
+        "crs":        ("OPENAI_API_KEY",     "OPENAI_BASE_URL"),
         "openrouter": ("OPENROUTER_API_KEY",  "OPENROUTER_BASE_URL"),
         "deepseek":   ("DEEPSEEK_API_KEY",    "DEEPSEEK_BASE_URL"),
         "gemini":     ("GEMINI_API_KEY",      "GEMINI_BASE_URL"),
@@ -285,6 +286,18 @@ def build_llm(*, model_name: Optional[str] = None, callbacks: Any = None) -> Any
             reasoning_effort=effort or None,
         )
 
+    if provider in {"crs", "openai-responses", "openai_responses"}:
+        from src.providers.openai_responses import OpenAIResponsesLLM
+
+        effort = os.getenv("LANGCHAIN_REASONING_EFFORT", "").strip().lower()
+        return OpenAIResponsesLLM(
+            model=name,
+            temperature=temperature,
+            timeout=int(os.getenv("TIMEOUT_SECONDS", "120")),
+            max_retries=int(os.getenv("MAX_RETRIES", "2")),
+            reasoning_effort=effort or None,
+        )
+
     if ChatOpenAI is None:
         raise RuntimeError("langchain-openai is not installed")
     # MiniMax requires temperature in (0.0, 1.0] — clamp to 0.01 when the
@@ -302,4 +315,3 @@ def build_llm(*, model_name: Optional[str] = None, callbacks: Any = None) -> Any
         callbacks=callbacks,
         extra_body={"reasoning": {"effort": effort}} if effort else None,
     )
-

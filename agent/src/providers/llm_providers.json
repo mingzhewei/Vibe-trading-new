@@ -18,6 +18,15 @@
     "api_key_required": true
   },
   {
+    "name": "crs",
+    "label": "CRS / AceRobotics",
+    "api_key_env": "OPENAI_API_KEY",
+    "base_url_env": "OPENAI_BASE_URL",
+    "default_model": "gpt-5.4",
+    "default_base_url": "https://crs.acerobotics.com/openai",
+    "api_key_required": true
+  },
+  {
     "name": "openai-codex",
     "label": "OpenAI Codex (ChatGPT OAuth)",
     "api_key_env": null,
