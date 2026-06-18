@@ -233,6 +233,8 @@ export interface LLMProviderOption {
   api_key_required: boolean;
   auth_type?: string;
   login_command?: string | null;
+  requires_openai_auth?: boolean;
+  wire_api?: string;
 }
 
 export interface LLMSettings {

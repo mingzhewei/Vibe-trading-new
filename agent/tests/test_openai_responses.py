@@ -11,20 +11,20 @@ from src.providers.openai_responses import (
 
 def test_responses_url_appends_endpoint() -> None:
     assert (
-        _responses_url("https://crs.acerobotics.com/openai")
-        == "https://crs.acerobotics.com/openai/responses"
+        _responses_url("http://crs.acerobotics.com/openai")
+        == "http://crs.acerobotics.com/openai/responses"
     )
     assert (
-        _responses_url("https://crs.acerobotics.com/openai/responses")
-        == "https://crs.acerobotics.com/openai/responses"
+        _responses_url("http://crs.acerobotics.com/openai/responses")
+        == "http://crs.acerobotics.com/openai/responses"
     )
 
 
 def test_responses_body_converts_messages_and_tools() -> None:
     adapter = OpenAIResponsesLLM(
-        model="crs/gpt-5.4",
+        model="crs/gpt-5.5",
         api_key="cr_test",
-        base_url="https://crs.acerobotics.com/openai",
+        base_url="http://crs.acerobotics.com/openai",
     )
 
     body = adapter.bind_tools(
@@ -49,7 +49,7 @@ def test_responses_body_converts_messages_and_tools() -> None:
         stream=True,
     )
 
-    assert body["model"] == "gpt-5.4"
+    assert body["model"] == "gpt-5.5"
     assert body["instructions"] == "You are careful."
     assert body["input"][0]["content"][0]["text"] == "Call get_price for AAPL."
     assert body["tools"][0]["name"] == "get_price"

@@ -22,9 +22,11 @@
     "label": "CRS / AceRobotics",
     "api_key_env": "OPENAI_API_KEY",
     "base_url_env": "OPENAI_BASE_URL",
-    "default_model": "gpt-5.4",
-    "default_base_url": "https://crs.acerobotics.com/openai",
-    "api_key_required": true
+    "default_model": "gpt-5.5",
+    "default_base_url": "http://crs.acerobotics.com/openai",
+    "api_key_required": true,
+    "requires_openai_auth": true,
+    "wire_api": "responses"
   },
   {
     "name": "openai-codex",

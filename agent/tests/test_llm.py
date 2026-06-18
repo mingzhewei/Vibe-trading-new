@@ -81,10 +81,10 @@ class TestSyncProviderEnv:
         result = self._run_sync({
             "LANGCHAIN_PROVIDER": "crs",
             "OPENAI_API_KEY": "cr_test",
-            "OPENAI_BASE_URL": "https://crs.acerobotics.com/openai",
+            "OPENAI_BASE_URL": "http://crs.acerobotics.com/openai",
         })
         assert result["OPENAI_API_KEY"] == "cr_test"
-        assert result["OPENAI_API_BASE"] == "https://crs.acerobotics.com/openai"
+        assert result["OPENAI_API_BASE"] == "http://crs.acerobotics.com/openai"
 
     def test_openai_codex_provider_does_not_map_oauth_token_to_api_key(self) -> None:
         result = self._run_sync({
@@ -294,11 +294,11 @@ class TestResponsesProvider:
 
         monkeypatch.setattr(llm_mod, "_dotenv_loaded", True)
         monkeypatch.setenv("LANGCHAIN_PROVIDER", "crs")
-        monkeypatch.setenv("LANGCHAIN_MODEL_NAME", "gpt-5.4")
+        monkeypatch.setenv("LANGCHAIN_MODEL_NAME", "gpt-5.5")
         monkeypatch.setenv("OPENAI_API_KEY", "cr_test")
-        monkeypatch.setenv("OPENAI_BASE_URL", "https://crs.acerobotics.com/openai")
+        monkeypatch.setenv("OPENAI_BASE_URL", "http://crs.acerobotics.com/openai")
 
         adapter = build_llm()
 
         assert isinstance(adapter, OpenAIResponsesLLM)
-        assert adapter.responses_url == "https://crs.acerobotics.com/openai/responses"
+        assert adapter.responses_url == "http://crs.acerobotics.com/openai/responses"

@@ -156,6 +156,8 @@ class LLMProviderOption(BaseModel):
     api_key_required: bool = True
     auth_type: str = "api_key"
     login_command: Optional[str] = None
+    requires_openai_auth: bool = False
+    wire_api: str = "chat_completions"
 
 
 class LLMSettingsResponse(BaseModel):
