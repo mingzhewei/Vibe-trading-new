@@ -7,7 +7,44 @@ from unittest.mock import patch
 
 import pytest
 
+from src.providers.capabilities import get_provider_capabilities, provider_env_names
 from src.providers.llm import _sync_provider_env, build_llm
+
+
+class TestProviderCapabilityAliases:
+    """Provider aliases and model-name inference."""
+
+    def test_glm_alias_uses_zhipu_capabilities(self) -> None:
+        glm_caps = get_provider_capabilities("glm")
+        zhipu_caps = get_provider_capabilities("zhipu")
+
+        assert (
+            glm_caps.name,
+            glm_caps.api_key_env,
+            glm_caps.base_url_env,
+        ) == (
+            zhipu_caps.name,
+            zhipu_caps.api_key_env,
+            zhipu_caps.base_url_env,
+        )
+
+    @pytest.mark.parametrize("model", ["glm-4.6", "glm-5.1"])
+    def test_glm_model_inference_uses_zhipu(self, model: str) -> None:
+        caps = get_provider_capabilities(provider=None, model=model)
+
+        assert caps.name == "zhipu"
+
+    def test_glm_provider_env_names_use_zhipu_env(self) -> None:
+        assert provider_env_names("glm") == ("ZHIPU_API_KEY", "ZHIPU_BASE_URL")
+
+    @pytest.mark.parametrize("model", ["", "something-unknown"])
+    def test_unknown_or_empty_model_without_provider_falls_back_to_openai(
+        self,
+        model: str,
+    ) -> None:
+        caps = get_provider_capabilities(provider=None, model=model)
+
+        assert caps.name == "openai"
 
 
 # ---------------------------------------------------------------------------
@@ -265,4 +302,3 @@ class TestResponsesProvider:
 
         assert isinstance(adapter, OpenAIResponsesLLM)
         assert adapter.responses_url == "https://crs.acerobotics.com/openai/responses"
-
